@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚡ Auto-diagnostic du Mode Correctif — Management Régénératif</title>
+<meta name="description" content="Mesurez votre niveau d'immersion dans le management réactif. Basé sur le livre Management Régénératif de Benjamin Chaminade.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<style>
+:root {
+  --bg-deep: #0B1120;
+  --bg-card: rgba(255,255,255,0.035);
+  --bg-card-hover: rgba(255,255,255,0.06);
+  --border-subtle: rgba(255,255,255,0.07);
+  --text-primary: #F1F3F5;
+  --text-secondary: #ADB5BD;
+  --text-muted: #6C757D;
+  --accent-orange: #FF6B35;
+  --accent-amber: #F7931E;
+  --green: #2E7D32;
+  --yellow: #F57F17;
+  --orange: #E65100;
+  --red: #C62828;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.screen { display: none; min-height: 100vh; }
+.screen.active { display: flex; flex-direction: column; }
+#welcome { align-items: center; justify-content: center; padding: 24px; }
+.welcome-box { max-width: 640px; width: 100%; text-align: center; }
+.welcome-box .icon-hero { font-size: 64px; filter: drop-shadow(0 4px 24px rgba(255,107,53,0.3)); margin-bottom: 12px; }
+.welcome-box h1 { font-family: 'Playfair Display', serif; font-size: 30px; font-weight: 800; color: var(--text-primary); margin-bottom: 6px; letter-spacing: -0.5px; }
+.welcome-box .subtitle { color: var(--text-secondary); font-size: 15px; margin-bottom: 28px; }
+.welcome-box .subtitle em { color: var(--accent-amber); font-style: normal; }
+.form-group { text-align: left; margin-bottom: 14px; }
+.form-group label { display: block; color: var(--text-muted); font-size: 12px; font-weight: 600; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+.form-group input { width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border-subtle); background: rgba(255,255,255,0.04); color: var(--text-primary); font-size: 15px; font-family: inherit; outline: none; transition: border 0.2s; }
+.form-group input:focus { border-color: var(--accent-orange); }
+.form-group input::placeholder { color: var(--text-muted); }
+.card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 24px; margin-bottom: 20px; }
+.stats-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin: 20px 0 28px; }
+.stat-item { flex: 1 1 130px; text-align: center; padding: 14px 8px; background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border-subtle); }
+.stat-item .si-icon { font-size: 26px; }
+.stat-item .si-val { font-size: 14px; font-weight: 700; color: var(--text-primary); margin-top: 4px; }
+.stat-item .si-sub { font-size: 11px; color: var(--text-muted); }
+.btn-primary { display: inline-block; padding: 14px 44px; border-radius: 12px; border: none; background: linear-gradient(135deg, var(--accent-orange), var(--accent-amber)); color: #fff; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; box-shadow: 0 4px 24px rgba(255,107,53,0.3); transition: transform 0.2s, box-shadow 0.2s; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(255,107,53,0.4); }
+.btn-secondary { display: inline-block; padding: 10px 24px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: transparent; color: var(--text-secondary); font-size: 14px; font-family: inherit; cursor: pointer; transition: all 0.2s; }
+.btn-secondary:hover { background: rgba(255,255,255,0.05); color: var(--text-primary); }
+#quiz { padding: 0; }
+.quiz-header { position: sticky; top: 0; z-index: 10; background: var(--bg-deep); padding: 12px 20px 0; border-bottom: 1px solid var(--border-subtle); }
+.quiz-meta { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+.quiz-meta .qm-left { color: var(--text-secondary); }
+.quiz-meta .qm-right { color: var(--accent-amber); font-weight: 600; }
+.progress-bar { height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; margin-bottom: 10px; }
+.progress-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+.crisis-tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 10px; -webkit-overflow-scrolling: touch; }
+.crisis-tabs::-webkit-scrollbar { display: none; }
+.crisis-tab { flex: 0 0 auto; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border-subtle); background: transparent; color: var(--text-secondary); font-size: 12px; font-family: inherit; cursor: pointer; white-space: nowrap; transition: all 0.2s; }
+.crisis-tab.active { font-weight: 700; }
+.crisis-tab.done { color: var(--text-muted); }
+.quiz-body { max-width: 700px; margin: 0 auto; padding: 20px 20px 40px; }
+.crisis-banner { border-radius: 14px; padding: 18px; margin-bottom: 20px; border: 1px solid; }
+.crisis-banner .cb-top { display: flex; align-items: center; gap: 12px; }
+.crisis-banner .cb-icon { font-size: 34px; flex-shrink: 0; }
+.crisis-banner .cb-name { font-size: 19px; font-weight: 800; margin-bottom: 2px; }
+.crisis-banner .cb-sub { font-size: 13px; color: var(--text-secondary); }
+.crisis-banner .cb-desc { font-size: 13px; color: var(--text-muted); margin-top: 10px; line-height: 1.5; font-style: italic; }
+.question-card { background: var(--bg-card); border-radius: 16px; padding: 26px; border: 1px solid var(--border-subtle); min-height: 280px; display: flex; flex-direction: column; justify-content: space-between; }
+.qc-label { color: var(--text-muted); font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 10px; }
+.qc-text { min-height: 100px; display: flex; align-items: flex-start; margin-bottom: 0; }
+.qc-text p { color: var(--text-primary); font-size: 17px; line-height: 1.55; font-weight: 500; margin: 0; min-height: 80px; width: 100%; }
+.scale-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+.scale-btn { flex: 1 1 0; min-width: 0; height: 78px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 4px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.025); color: var(--text-secondary); cursor: pointer; text-align: center; transition: all 0.2s; font-family: inherit; }
+.scale-btn:hover { background: var(--bg-card-hover); }
+.scale-btn.selected { border-width: 2px; }
+.scale-btn .sb-num { font-size: 22px; font-weight: 800; line-height: 1; }
+.scale-btn .sb-lbl { font-size: 10px; margin-top: 4px; line-height: 1.2; }
+.scale-row { display: flex; gap: 8px; margin-top: 22px; }
+.nav-row { display: flex; justify-content: space-between; align-items: center; margin-top: 22px; gap: 10px; flex-wrap: wrap; }
+#results { padding: 0 0 60px; }
+.results-header { background: linear-gradient(135deg, #131B2E, #1E293B); padding: 30px 20px; text-align: center; border-bottom: 3px solid var(--accent-orange); }
+.results-header h1 { font-family: 'Playfair Display', serif; font-size: 24px; margin: 8px 0 4px; }
+.results-body { max-width: 800px; margin: 0 auto; padding: 0 16px; }
+.profile-box { border-radius: 20px; padding: 28px; margin: 24px 0; text-align: center; border: 1px solid; }
+.profile-box .pb-emoji { font-size: 48px; }
+.profile-box .pb-label { font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-top: 6px; }
+.profile-box .pb-name { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 800; color: var(--text-primary); margin: 4px 0 12px; }
+.profile-box .pb-score { font-size: 36px; font-weight: 800; }
+.profile-box .pb-max { font-size: 18px; color: var(--text-muted); }
+.profile-box .pb-desc { font-size: 14px; color: var(--text-secondary); line-height: 1.6; max-width: 580px; margin: 14px auto 0; }
+.overview-bar { margin-bottom: 15px; }
+.overview-bar .ob-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+.overview-bar .ob-name { font-size: 14px; font-weight: 600; color: #E9ECEF; }
+.overview-bar .ob-right { display: flex; align-items: center; gap: 8px; }
+.overview-bar .ob-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+.overview-bar .ob-score { font-size: 13px; font-weight: 700; color: var(--text-secondary); min-width: 48px; text-align: right; }
+.bar-track { height: 10px; background: rgba(255,255,255,0.05); border-radius: 5px; overflow: hidden; }
+.bar-track .bar-inner { height: 100%; border-radius: 5px; transition: width 0.8s ease; }
+.crisis-detail { border-radius: 14px; margin-bottom: 14px; overflow: hidden; background: var(--bg-card); border: 1px solid; }
+.crisis-detail .cd-head { padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.crisis-detail .cd-head-left { display: flex; align-items: center; gap: 10px; }
+.crisis-detail .cd-head-left .cd-icon { font-size: 26px; }
+.crisis-detail .cd-head-left h4 { font-size: 15px; font-weight: 700; }
+.crisis-detail .cd-head-left .cd-sub { font-size: 12px; color: var(--text-muted); }
+.crisis-detail .cd-head-right { text-align: right; }
+.crisis-detail .cd-big-score { font-size: 22px; font-weight: 800; }
+.crisis-detail .cd-body { padding: 14px 18px; }
+.question-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 13px; }
+.question-row .qr-dots { display: flex; gap: 3px; flex-shrink: 0; }
+.question-row .qr-dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.07); }
+.question-row .qr-dot.on { background: var(--green); }
+.question-row .qr-dot.warn { background: var(--yellow); }
+.question-row .qr-dot.danger { background: var(--orange); }
+.question-row .qr-text { flex: 1; line-height: 1.35; }
+.question-row .qr-score { flex-shrink: 0; font-weight: 700; font-size: 12px; min-width: 30px; text-align: right; }
+.conseil-item { display: flex; gap: 8px; margin-bottom: 12px; font-size: 13px; line-height: 1.6; }
+.conseil-item .ci-arrow { color: #4FC3F7; flex-shrink: 0; margin-top: 2px; }
+.box-livre { background: rgba(255,183,77,0.05); border-radius: 10px; padding: 14px; margin: 10px 0; border: 1px solid rgba(255,183,77,0.12); }
+.box-livre .bl-label { color: var(--accent-amber); font-size: 12px; font-weight: 700; margin-bottom: 5px; }
+.box-domino { background: rgba(255,255,255,0.015); border-radius: 10px; padding: 14px; margin: 10px 0; border: 1px solid var(--border-subtle); }
+.box-domino .bd-label { color: #EF5350; font-size: 12px; font-weight: 700; margin-bottom: 5px; }
+.plan-step { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.plan-step .ps-icon { background: rgba(76,175,80,0.12); border-radius: 10px; padding: 8px 12px; font-size: 20px; flex-shrink: 0; }
+.plan-step .ps-time { color: #66BB6A; font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+.plan-step .ps-text { color: #CED4DA; font-size: 13px; line-height: 1.5; }
+.cta-benjamin { background: linear-gradient(135deg, rgba(255,107,53,0.12), rgba(255,107,53,0.04)); border-radius: 16px; padding: 24px; margin-bottom: 24px; border: 1px solid rgba(255,107,53,0.2); }
+.cta-benjamin h3 { color: #FF8A65; font-size: 16px; font-weight: 800; margin-bottom: 14px; }
+.cta-offer { background: rgba(0,0,0,0.15); border-radius: 10px; padding: 13px; margin-bottom: 10px; }
+.cta-offer .co-title { color: var(--accent-amber); font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+.cta-offer .co-desc { color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+.cta-contact-btn { display: inline-block; padding: 13px 36px; border-radius: 10px; background: linear-gradient(135deg, var(--accent-orange), var(--accent-amber)); color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 20px rgba(255,107,53,0.3); transition: transform 0.2s; margin-top: 14px; }
+.cta-contact-btn:hover { transform: translateY(-2px); }
+.btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 28px 0 16px; }
+.footer-note { text-align: center; color: var(--text-muted); font-size: 12px; margin-top: 16px; padding-bottom: 20px; }
+/* Accordion */
+.acc-wrap { margin: 8px 0; }
+.acc-item { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; overflow: hidden; margin-bottom: 8px; transition: border-color 0.2s; }
+.acc-item:hover { border-color: rgba(255,255,255,0.14); }
+.acc-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; cursor: pointer; user-select: none; gap: 12px; }
+.acc-header-left { display: flex; align-items: center; gap: 12px; }
+.acc-icon-wrap { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.acc-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+.acc-chevron { color: var(--text-muted); font-size: 13px; transition: transform 0.25s; flex-shrink: 0; }
+.acc-chevron.open { transform: rotate(180deg); }
+.acc-body { display: none; padding: 0 18px 16px 68px; font-size: 14px; color: var(--text-secondary); line-height: 1.65; }
+.acc-body.open { display: block; animation: accFadeIn 0.2s ease; }
+@keyframes accFadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 500px) {
+  .acc-body { padding-left: 18px; }
+  .welcome-box h1 { font-size: 24px; }
+  .scale-btn .sb-num { font-size: 18px; }
+  .scale-btn .sb-lbl { font-size: 9px; }
+}
+</style>
+</head>
+<body>
+
+<!-- WELCOME -->
+<div id="welcome" class="screen active">
+  <div class="welcome-box">
+    <div class="icon-hero">⚡</div>
+    <h1>Auto-diagnostic du Mode Correctif</h1>
+    <p class="subtitle">Mesurez votre niveau d'immersion dans le management réactif.<br><em>Basé sur le Chapitre 4 du livre « Management Régénératif »</em></p>
+    <div class="card">
+      <div class="form-group">
+        <label for="inp-name">Votre prénom</label>
+        <input id="inp-name" placeholder="Ex : Sophie">
+      </div>
+      <div class="form-group">
+        <label for="inp-role">Votre fonction</label>
+        <input id="inp-role" placeholder="Ex : Responsable d'équipe">
+      </div>
+      <div class="form-group">
+        <label for="inp-team">Nom de votre équipe (optionnel)</label>
+        <input id="inp-team" placeholder="Ex : Équipe Marketing">
+      </div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-item"><div class="si-icon">📊</div><div class="si-val">50 questions</div><div class="si-sub">10 par dimension</div></div>
+      <div class="stat-item"><div class="si-icon">⏱️</div><div class="si-val">10-15 min</div><div class="si-sub">de diagnostic</div></div>
+      <div class="stat-item"><div class="si-icon">🎯</div><div class="si-val">5 dimensions</div><div class="si-sub">analysées en détail</div></div>
+    </div>
+    <button class="btn-primary" onclick="startQuiz()">Commencer le diagnostic →</button>
+    <p style="color:var(--text-muted);font-size:12px;margin-top:18px;">Issu du livre « Management Régénératif » de Benjamin Chaminade</p>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="screen">
+  <div class="quiz-header">
+    <div class="quiz-meta">
+      <span class="qm-left" id="quiz-meta-left"></span>
+      <span class="qm-right" id="quiz-meta-right"></span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="crisis-tabs" id="crisis-tabs"></div>
+  </div>
+  <div class="quiz-body">
+    <div class="crisis-banner" id="crisis-banner">
+      <div class="cb-top">
+        <span class="cb-icon" id="cb-icon"></span>
+        <div>
+          <div class="cb-name" id="cb-name"></div>
+          <div class="cb-sub" id="cb-sub"></div>
+        </div>
+      </div>
+      <div class="cb-desc" id="cb-desc"></div>
+    </div>
+    <div class="question-card">
+      <div class="qc-label" id="qc-label"></div>
+      <div class="qc-text"><p id="qc-text"></p></div>
+      <div class="scale-row" id="scale-row"></div>
+      <div class="nav-row" id="nav-row"></div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="results" class="screen">
+  <div class="results-header">
+    <div style="font-size:48px">⚡</div>
+    <h1>Résultats du Diagnostic</h1>
+    <p id="results-meta" style="color:var(--text-secondary);font-size:14px;"></p>
+  </div>
+  <div class="results-body" id="results-body"></div>
+</div>
+
+<script>
+// =====================================================
+// DATA — 5 DIMENSIONS × 10 QUESTIONS
+// =====================================================
+const CRISES = [
+  {
+    id:1, name:"Rapport à l'urgence", subtitle:"Comment réagissez-vous face aux sollicitations ?",
+    icon:"⚡", color:"#FF6B35", lightBg:"#FFF3E0",
+    description:"Le mode correctif se nourrit de l'urgence. Ce rapport à l'urgence révèle si vous êtes en posture réactive — toujours à éteindre les incendies — ou en posture régénérative, capable de prévenir ce qui pourrait s'enflammer.",
+    questions:[
+      "Ma première action en arrivant le matin est de vérifier s'il y a des urgences à traiter.",
+      "Je ressens de l'inconfort quand je n'ai pas regardé mes messages depuis plus d'une heure.",
+      "Ma liste de priorités du jour est régulièrement bouleversée par des imprévus.",
+      "Je me sens plus utile quand je résous une crise que quand je travaille sur un projet de fond.",
+      "Les membres de mon équipe me contactent en premier quand ils rencontrent un problème.",
+      "Je réponds aux messages en dehors des heures de travail par crainte que les choses déraillent.",
+      "Mon agenda est principalement rempli par des réunions ou demandes non planifiées.",
+      "J'ai du mal à refuser ou différer une demande urgente, même si elle n'est pas prioritaire.",
+      "Je me retrouve souvent à régler des problèmes que mes collaborateurs auraient pu gérer seuls.",
+      "L'urgence du quotidien m'empêche de prendre du recul sur mon fonctionnement managérial."
+    ],
+    conseils:[
+      "Commencez chaque journée par 30 minutes de travail de fond, en mode silencieux, avant d'ouvrir vos messages. Ce rituel matinal — que les chercheurs en productivité appellent « deep work first » — redéfinit progressivement votre rapport à l'urgence. Quand la première chose de votre journée est une tâche à forte valeur, pas une réaction, vous reconstituez votre sentiment d'efficacité personnelle. Testez ce changement pendant deux semaines avant de juger.",
+      "Instituez avec votre équipe une définition partagée et explicite de ce qu'est une vraie urgence : quels critères, quel délai de réponse attendu, quel canal selon le niveau d'urgence. Sans cette définition commune, tout devient urgent par défaut. Avec elle, votre équipe gagne en autonomie et vous récupérez de l'espace mental. Faites-le en réunion d'équipe, pas par email : la conversation est indispensable pour que la règle soit comprise et adoptée.",
+      "Identifiez vos trois principales sources d'interruption non urgentes — notifications, emails, sollicitations directes — et bloquez-les pendant des plages de travail de fond de 90 minutes minimum. L'objectif n'est pas l'inaccessibilité mais la maîtrise de votre attention. Un manager régénératif est disponible quand c'est nécessaire, pas en permanence par défaut. La disponibilité permanente n'est pas un service rendu à l'équipe : c'est une forme d'abandon de sa responsabilité de pilotage.",
+      "Analysez rétrospectivement vos cinq dernières semaines et identifiez les urgences récurrentes — celles qui reviennent régulièrement sous des formes légèrement différentes. Ces récurrences ne sont pas des hasards : elles signalent un dysfonctionnement systémique non traité. Pour chaque urgence récurrente identifiée, posez la question : qu'est-ce qui, en amont, aurait permis que cette situation ne se produise pas ? La réponse vous indique où investir votre énergie préventive.",
+      "Protégez au moins deux demi-journées par semaine pour du travail stratégique et préventif, réservées dans votre agenda comme des réunions avec un client prioritaire — inamovibles sauf exception réelle. Si ces plages sont constamment sacrifiées au profit de l'opérationnel, c'est le signe que votre organisation vous demande implicitement d'être un pompier, pas un manager. Cette tension mérite d'être nommée et discutée avec votre propre hiérarchie."
+    ],
+    chapitreDetail:"Le Chapitre 3 analyse comment le mode correctif s'auto-alimente par le biais de l'urgence chronique. Le Chapitre 7 propose les outils de la posture préventive pour sortir de ce cycle.",
+    dominoEffect:"Un rapport à l'urgence non maîtrisé génère directement la surcharge de l'agenda, renforce le micro-management défensif et finit par épuiser le manager lui-même, qui devient le goulot d'étranglement de toute l'organisation."
+  },
+  {
+    id:2, name:"Rapport à la délégation", subtitle:"Comment confiez-vous les responsabilités ?",
+    icon:"🎯", color:"#7B1FA2", lightBg:"#F3E5F5",
+    description:"La délégation défaillante est l'une des manifestations les plus visibles du mode correctif. Elle révèle un rapport au contrôle, à la confiance et à l'erreur qui conditionne toute la dynamique de l'équipe.",
+    questions:[
+      "Quand je délègue une tâche, je vérifie son avancement avant la deadline prévue.",
+      "Il m'arrive de reprendre une tâche déléguée parce que « ça ira plus vite si je le fais moi-même ».",
+      "Je connais mieux certains dossiers de mon équipe que les personnes qui en sont responsables.",
+      "Mes collaborateurs me demandent validation avant de prendre des décisions qu'ils pourraient prendre seuls.",
+      "Je me sens mal à l'aise quand un projet important avance sans que j'en connaisse les détails.",
+      "J'ai tendance à reformuler ou corriger le travail de mes collaborateurs même quand le résultat est acceptable.",
+      "Je ne délègue pas certaines tâches parce que le coût de l'explication me semble supérieur au gain.",
+      "Mes collaborateurs n'osent pas prendre d'initiatives sans me consulter au préalable.",
+      "Je garde certaines responsabilités pour moi parce que je suis le seul à savoir les faire correctement.",
+      "Quand un collaborateur fait une erreur sur une tâche déléguée, ma réaction naturelle est de reprendre le contrôle plutôt que d'analyser avec lui."
+    ],
+    conseils:[
+      "Cartographiez toutes les tâches et décisions que vous gérez personnellement et classez-les sur deux axes : importance stratégique et niveau de compétence requis. Tout ce qui se trouve dans le quadrant « faible importance stratégique / compétence présente dans l'équipe » doit être délégué, sans suivi intermédiaire. Cette cartographie révèle souvent que 40 à 60% de ce qu'un manager fait quotidiennement pourrait être fait par son équipe — mieux et avec plus d'engagement.",
+      "Créez un protocole de délégation en quatre étapes que vous appliquerez systématiquement : définir le résultat attendu (pas la méthode), fixer un point d'étape unique à mi-parcours, préciser les limites de décision autonome, et convenir d'un critère de succès mesurable. Ce protocole transforme la délégation en contrat clair plutôt qu'en abandon ou en contrôle excessif. La clarté du cadre est ce qui libère réellement l'autonomie.",
+      "Analysez honnêtement vos reprises de tâches des six dernières semaines : combien d'entre elles étaient justifiées par une vraie défaillance de compétence, et combien étaient motivées par un inconfort personnel face à une méthode différente de la vôtre ? Dans la majorité des cas, les reprises ne sont pas motivées par la qualité du travail mais par le besoin de contrôle. Reconnaître ce mécanisme est la première condition pour le transformer.",
+      "Instaurez un principe de non-intervention dans les deux jours suivant une délégation : une fois la tâche confiée avec un cadre clair, résistez à l'impulsion de vérifier, relancer ou suggérer. Cet espace de non-intervention est ce qui permet au collaborateur de développer sa propre façon de faire — qui sera différente de la vôtre, pas nécessairement inférieure. Le micro-management tue l'initiative plus sûrement qu'une erreur ne nuit au résultat.",
+      "Après chaque erreur sur une tâche déléguée, appliquez systématiquement le rituel de l'après-action en trois questions : qu'est-ce qui s'est passé, qu'est-ce qu'on en apprend, et qu'est-ce qu'on ferait différemment ? Ce rituel, pratiqué avec le collaborateur concerné, transforme chaque erreur en investissement dans la compétence collective. La reprise de contrôle comme réponse à l'erreur est le mécanisme exact par lequel le mode correctif se perpétue."
+    ],
+    chapitreDetail:"Le Chapitre 3 décrit comment le déficit de délégation piège le manager dans le rôle d'exécutant de luxe. Le Chapitre 8 propose le modèle des cercles d'autonomie croissante pour déléguer progressivement sans risque.",
+    dominoEffect:"Une délégation défaillante crée un cercle vicieux : le manager fait le travail de son équipe, l'équipe perd en compétence et en initiative, ce qui justifie aux yeux du manager de ne pas déléguer davantage. Ce cercle s'accélère et finit par épuiser tout le système."
+  },
+  {
+    id:3, name:"Rapport au temps", subtitle:"Comment gérez-vous votre agenda ?",
+    icon:"⏱️", color:"#00838F", lightBg:"#E0F7FA",
+    description:"Le temps du manager est le révélateur de ses priorités réelles, pas déclarées. Un agenda colonisé par le réactif est le signe d'un mode correctif installé — et souvent, d'une organisation qui ne lui laisse pas d'autre choix.",
+    questions:[
+      "Je termine rarement ma journée à l'heure que j'avais prévue.",
+      "Je n'ai pas réussi à bloquer du temps pour réfléchir ou planifier sans être interrompu cette semaine.",
+      "Mes réunions dépassent souvent la durée initialement prévue.",
+      "J'ai reporté au moins une tâche importante mais non urgente au cours des deux dernières semaines.",
+      "Je pense à mon travail le soir ou le week-end, même quand j'ai décidé de décrocher.",
+      "Mon agenda est plus souvent subi que choisi — les réunions s'y accumulent sans que je les aie décidées.",
+      "Je consacre moins de 20% de mon temps à des activités à forte valeur stratégique.",
+      "Je n'ai pas eu de vraie période de déconnexion (sans email ni messages professionnels) au cours du dernier mois.",
+      "Je commence des tâches que je n'arrive pas à finir en une session à cause des interruptions.",
+      "Mon agenda ne reflète pas ce que je considère comme mes vraies priorités de manager."
+    ],
+    conseils:[
+      "Réalisez un audit de votre temps réel sur une semaine complète : notez chaque activité, sa durée et sa catégorie (réactif / proactif / stratégique / administratif). La plupart des managers qui font cet exercice découvrent qu'ils consacrent moins de 15% de leur temps à des activités stratégiques et plus de 50% à du réactif non planifié. Cette prise de conscience chiffrée est beaucoup plus puissante qu'un ressenti vague d'être « trop occupé ». Faites-le pendant une vraie semaine de travail, pas une semaine atypique.",
+      "Appliquez la règle des trois priorités quotidiennes : chaque matin, identifiez les trois choses qui doivent absolument être faites aujourd'hui pour que la journée soit un succès, et bloquez dans votre agenda un créneau pour chacune avant d'ouvrir vos messages. Ces trois priorités ne peuvent pas toutes être réactives — au moins une doit être préventive ou stratégique. Cette règle simple recalibre progressivement votre rapport au temps en lui redonnant une intention.",
+      "Instaurez la règle des réunions avec durée fixe et ordre du jour obligatoire : toute réunion sans ordre du jour envoyé 24h avant est automatiquement reportée ; toute réunion a une durée maximale respectée même si le sujet n'est pas épuisé. Ce protocole, appliqué avec rigueur, réduit en général le temps passé en réunion de 30 à 40% en six semaines. Le temps récupéré doit être explicitement réinvesti dans du travail de fond, pas dans d'autres réunions.",
+      "Protégez une plage de 2 heures par semaine, idéalement le même jour à la même heure, pour un travail de réflexion long sur votre périmètre : analyse, anticipation, préparation de décisions. Appelez ce temps « Atelier stratégique » dans votre agenda — pas « Disponible » — pour décourager les sollicitations. Si cette plage est régulièrement sacrifiée, c'est le signal que votre organisation a besoin que vous soyez un opérateur, pas un manager. Cette tension mérite d'être nommée.",
+      "Expérimentez une journée sans réunion par semaine — un jour fixe, connu de votre équipe et de vos collègues. Cet espace non interrompu est ce qui permet de faire avancer les projets complexes, de préparer les décisions importantes et de récupérer cognitivement. Les organisations qui expérimentent ce format rapportent une hausse de la satisfaction et de la qualité de travail, sans perte de réactivité. La condition de succès : le jour sans réunion doit être collectif, pas individuel."
+    ],
+    chapitreDetail:"Le Chapitre 3 analyse comment le temps managérial est progressivement colonisé par le réactif. Le Chapitre 9 propose les trois temporalités du manager régénératif pour réconcilier urgence et profondeur.",
+    dominoEffect:"Un rapport au temps dégradé entraîne une qualité de décision en baisse (les décisions importantes sont prises dans la précipitation), une incapacité à développer les compétences de l'équipe (pas de temps pour le coaching), et un épuisement progressif par accumulation de tensions non résolues."
+  },
+  {
+    id:4, name:"Rapport aux problèmes récurrents", subtitle:"Comment traitez-vous les dysfonctionnements ?",
+    icon:"🔄", color:"#C62828", lightBg:"#FFEBEE",
+    description:"Réparer sans comprendre, c'est condamner à réparer encore. Le manager régénératif s'intéresse aux causes, pas seulement aux symptômes.",
+    questions:[
+      "Un problème que j'avais déjà traité est réapparu ce mois-ci.",
+      "Quand je résous un conflit, j'ai parfois l'impression que c'est « du déjà-vu ».",
+      "Je consacre plus de temps à traiter les conséquences des problèmes qu'à en analyser les causes.",
+      "Il m'arrive de penser « on a déjà essayé, ça ne marchera pas » face à une nouvelle proposition.",
+      "Je pourrais lister trois dysfonctionnements de mon organisation que je n'ai pas le temps de corriger.",
+      "Les post-mortems ou rétrospectives après incidents sont rares ou inexistants dans mon équipe.",
+      "Les mêmes erreurs tendent à se répéter d'un projet ou d'une période à l'autre.",
+      "Les solutions que j'apporte sont souvent des rustines plutôt que des corrections de fond.",
+      "Mes collaborateurs ont tendance à me ramener les mêmes types de problèmes régulièrement.",
+      "Je ne dispose pas d'un système pour capitaliser sur les leçons tirées des incidents passés."
+    ],
+    conseils:[
+      "Tenez un journal des incidents récurrents sur 30 jours : chaque fois qu'un problème similaire à un précédent se reproduit, notez-le avec la date du premier épisode, la solution appliquée la première fois, et pourquoi elle n'a pas tenu. Ce journal crée une mémoire organisationnelle que votre équipe n'a pas naturellement et révèle les patterns que l'urgence du quotidien cache. À la fin des 30 jours, vous aurez une cartographie des vrais sujets à traiter en profondeur.",
+      "Instaurez un rituel de post-mortem systématique après tout incident significatif ou récurrent : 30 minutes, quatre questions — qu'est-ce qui s'est passé, pourquoi c'est arrivé, qu'est-ce qui aurait pu l'éviter, et quel changement systémique on met en place. Ce rituel n'est pas une séance d'accusation : c'est une investigation collective bienveillante. La règle de base est la même que chez les pédiatres de Toyota : on cherche la cause, jamais le coupable.",
+      "Pour chaque problème récurrent identifié, appliquez la méthode des « 5 pourquoi » : demandez-vous pourquoi le problème s'est produit, puis pourquoi cette cause a eu lieu, et ainsi de suite cinq fois de suite. Cette méthode, popularisée par Toyota, force à remonter jusqu'à la cause racine plutôt que de s'arrêter à la cause apparente. Dans neuf cas sur dix, la cause racine d'un problème récurrent est un processus manquant, une règle floue, ou un manque de formation — pas une défaillance individuelle.",
+      "Bloquez 30 minutes par semaine pour travailler sur un seul problème récurrent de votre liste — pas le plus urgent, le plus récurrent. L'investissement est modeste, l'impact est durable. Un problème récurrent résolu à la racine libère en moyenne 2 à 3 heures par semaine de gestion réactive. C'est l'équivalent d'une demi-journée par semaine récupérée pour du travail à valeur ajoutée. Calculez ce retour sur investissement et partagez-le avec votre équipe pour créer de l'adhésion.",
+      "Créez un espace partagé de capitalisation des apprentissages — aussi simple qu'une page Notion ou un document Google — où chaque leçon tirée d'un incident est documentée en trois lignes : la situation, l'apprentissage, le changement appliqué. Rendez ce document vivant et lisible, pas une archive morte. Les nouvelles recrues en ont besoin, les collègues dans des situations similaires en ont besoin, et vous-même en aurez besoin dans six mois quand vous aurez oublié. La mémoire organisationnelle ne se crée pas spontanément : elle se construit délibérément."
+    ],
+    chapitreDetail:"Le Chapitre 3 explique pourquoi le mode correctif traite les symptômes plutôt que les causes, créant un cycle sans fin. Le Chapitre 6 propose les outils du management préventif pour briser ce cycle.",
+    dominoEffect:"La non-résolution des problèmes récurrents épuise l'équipe (refaire sans cesse le même travail), génère de la défiance (si les problèmes ne sont jamais vraiment réglés, pourquoi s'engager ?), et crée un sentiment d'impuissance collective qui est l'antichambre du désengagement."
+  },
+  {
+    id:5, name:"Rapport à soi-même", subtitle:"Comment vous sentez-vous dans votre rôle ?",
+    icon:"🧘", color:"#1565C0", lightBg:"#E3F2FD",
+    description:"Le rapport à soi-même est la dimension la plus intime et souvent la plus négligée du diagnostic managérial. Le mode correctif ne se manifeste pas seulement dans les comportements externalisés : il s'installe d'abord dans le rapport que le manager entretient avec lui-même.",
+    questions:[
+      "Je me sens fatigué même après une période de repos.",
+      "J'ai parfois l'impression de courir sans vraiment avancer.",
+      "Je me demande si ma façon de manager est vraiment la bonne, malgré les résultats obtenus.",
+      "Je me sens seul face aux difficultés de mon rôle de manager.",
+      "J'aimerais manager autrement mais je ne sais pas exactement comment.",
+      "Je ressens une tension entre ce que mon organisation attend de moi et ce que je pense être un bon manager.",
+      "Je n'ai pas eu de vraie conversation sur ma pratique managériale avec un pair ou un mentor depuis plus de trois mois.",
+      "Je reporte régulièrement des décisions difficiles parce que je n'ai pas l'énergie ou la clarté pour les prendre.",
+      "Je ressens parfois de la culpabilité vis-à-vis de mon équipe — l'impression de ne pas être assez présent ou efficace.",
+      "Je n'ai pas pris de temps pour réfléchir à mon développement professionnel de manager depuis plus de six mois."
+    ],
+    conseils:[
+      "Prenez au sérieux le signal de la fatigue persistante après repos : ce n'est pas une question de volume de travail mais de sens et de posture. Un manager en mode correctif permanent n'est pas fatigué parce qu'il travaille trop — il est fatigué parce qu'il travaille dans une posture qui va à l'encontre de ce qu'il pense être efficace et juste. Cette dissonance est épuisante. La première action n'est pas de travailler moins mais de travailler autrement — et cela commence par nommer ce que vous souhaiteriez changer.",
+      "Trouvez un pair managérial de confiance — dans votre organisation ou en dehors — avec qui vous pouvez avoir des conversations franches sur votre pratique, une fois par mois minimum. Ces conversations ne sont pas du coaching formel : ce sont des échanges entre professionnels qui se font confiance, partagent leurs doutes et leurs apprentissages. La solitude managériale est l'un des facteurs de dégradation les plus silencieux et les plus puissants. Elle se traite par la connexion, pas par le travail supplémentaire.",
+      "Clarifiez par écrit, en 10 lignes maximum, votre vision de ce que serait votre management idéal : comment vous aimeriez vous comporter, ce que vous aimeriez prioriser, le type de relation que vous souhaiteriez avoir avec votre équipe. Puis comparez cette vision à votre réalité des 30 derniers jours. L'écart entre les deux est votre feuille de route. Si vous ne savez pas comment écrire votre vision idéale, c'est le premier problème à résoudre — pas les urgences du quotidien.",
+      "Identifiez une seule habitude managériale que vous souhaitez changer ou développer dans les 30 prochains jours, et définissez un indicateur simple pour savoir si vous avancez. Une seule. La tentation est de tout changer à la fois : c'est la logique du mode correctif appliquée à soi-même — et elle produit les mêmes résultats décevants. La transformation managériale durable se fait par accumulation de petits changements consolidés, pas par révolution.",
+      "Investissez dans votre développement professionnel de manager avec la même rigueur que vous investissez dans vos dossiers : bloquez du temps dans votre agenda pour lire, suivre une formation, ou assister à une conférence. Les managers qui progressent le plus vite ne sont pas ceux qui travaillent le plus dur dans leur rôle — ce sont ceux qui consacrent régulièrement du temps à réfléchir sur leur rôle, à apprendre de leur pratique et à s'exposer à des perspectives nouvelles. Ce n'est pas du luxe : c'est de la maintenance préventive."
+    ],
+    chapitreDetail:"Le Chapitre 3 explore la dimension intérieure du mode correctif : comment le manager devient son propre ennemi. Le Chapitre 11 propose les pratiques de régénération personnelle du manager pour sortir de ce cycle.",
+    dominoEffect:"Un manager qui ne prend pas soin de lui-même contamine progressivement son équipe par son état : la fatigue génère de l'irritabilité, l'irritabilité génère de la défiance, la défiance génère du désengagement. Le manager régénératif n'est pas celui qui ne ressent pas ces états — c'est celui qui les reconnaît et agit dessus avant qu'ils ne se propagent."
+  }
+];
+
+const SCALE = [
+  {value:1, label:"Jamais"},
+  {value:2, label:"Rarement"},
+  {value:3, label:"Parfois"},
+  {value:4, label:"Souvent"},
+  {value:5, label:"Très souvent"}
+];
+
+// =====================================================
+// PROFILES — 6 niveaux par incréments sur plage 50-250
+// =====================================================
+const PROFILE_INSIGHTS = {
+  "Manager proactif": {
+    vecu: "Vous êtes en équilibre précaire sans le savoir. Votre quotidien semble fluide parce que vous avez développé des automatismes rapides pour gérer les urgences — mais ces automatismes consomment une énergie invisible. Vous ne sentez pas encore la fatigue du funambule, mais la corde commence à vibrer.",
+    equipe: "Votre équipe perçoit un manager accessible et réactif, ce qu'elle apprécie. Mais elle commence aussi à comprendre qu'il faut venir vous voir pour chaque décision, que l'initiative personnelle n'est pas vraiment encouragée, et que les mêmes problèmes reviennent sans jamais être réglés en profondeur.",
+    couts: "Quelques heures par semaine perdues à refaire ce qui aurait pu être délégué. Une légère dépendance de l'équipe qui se construit silencieusement. Un sentiment diffus de ne pas avancer aussi vite que vous le voudriez sur les sujets qui comptent vraiment.",
+    declencheurs: "Une période de charge intensive, un départ dans l'équipe, une pression accrue de la hiérarchie, ou simplement l'accumulation silencieuse de six mois de gestion au fil de l'eau suffisent à faire basculer ce profil vers le suivant.",
+    priorite: "Identifiez une tâche que vous reprenez régulièrement à votre équipe et déléguez-la complètement la semaine prochaine, avec un protocole clair. Observez ce qui se passe. C'est le premier pas hors du funambulisme.",
+    indicateur: "Comptez le nombre de fois où vous vérifiez l'avancement d'une tâche déléguée avant la deadline. Objectif : zéro vérification non sollicitée cette semaine."
+  },
+  "Manager en éveil": {
+    vecu: "Vous avez un fonctionnement globalement sain avec des zones de glissement identifiées. Le mode correctif est présent mais pas dominant. Vous ressentez parfois la tension entre ce que vous faites et ce que vous voudriez faire — et cette tension est saine : elle signale que vous êtes conscient et engagé dans votre développement.",
+    equipe: "Votre équipe travaille bien avec vous dans l'ensemble. Elle apprécie votre disponibilité et votre compétence. Certains membres commencent néanmoins à chercher plus d'autonomie que vous ne leur en accordez, et quelques-uns ont appris à contourner les étapes pour aller plus vite.",
+    couts: "Un peu d'énergie gaspillée sur des décisions qui pourraient être prises sans vous. Quelques projets de fond qui avancent moins vite que prévu. Une légère frustration de ne pas avoir assez de temps pour le recul stratégique.",
+    declencheurs: "Les périodes de vacances ou d'absence, les réorganisations, les projets complexes à forte visibilité — tout ce qui augmente la pression et la tentation de tout contrôler.",
+    priorite: "Choisissez votre dimension la plus élevée dans ce diagnostic et appliquez un seul changement concret cette semaine. Un seul. La dispersion est l'ennemie de la progression.",
+    indicateur: "Mesurez le ratio entre le temps passé sur des tâches que vous seul pouvez faire versus des tâches que votre équipe pourrait faire. Objectif : 70/30 en faveur de ce que vous seul pouvez faire."
+  },
+  "Manager en tension": {
+    vecu: "Vous oscillez entre deux modes. Certains jours, vous parvenez à prendre du recul, à travailler sur les causes profondes, à déléguer réellement. D'autres jours, vous êtes happé par le tourbillon des urgences et vous retombez dans le mode pompier. Cette alternance est épuisante car elle demande une vigilance constante. Vous savez que vous pourriez faire autrement, vous y arrivez parfois, mais vous ne parvenez pas à stabiliser cette pratique.",
+    equipe: "Votre équipe vit avec un manager imprévisible dans sa posture — parfois autonomisant, parfois très directif — sans comprendre exactement ce qui détermine l'un ou l'autre. Cette imprévisibilité génère une légère anxiété : certains attendent de voir « dans quel mode » vous êtes avant d'agir.",
+    couts: "Environ 30 à 40% de votre énergie managériale est consommée par du réactif qui aurait pu être évité. Des décisions importantes sont parfois prises dans la précipitation. Des opportunités de développement pour votre équipe sont régulièrement sacrifiées au profit de l'urgence.",
+    declencheurs: "Toute pression externe soudaine (urgence client, demande hiérarchique, crise d'équipe) vous fait instantanément basculer en mode correctif. Le défi est que les déclencheurs sont nombreux et imprévisibles.",
+    priorite: "Travaillez en priorité sur votre rapport au temps cette semaine : bloquez deux demi-journées de travail de fond dans votre agenda et traitez-les comme des rendez-vous inamovibles.",
+    indicateur: "À la fin de chaque journée, notez si vous avez passé plus ou moins de 50% de votre temps en mode réactif. Objectif : passer sous les 40% d'ici deux semaines."
+  },
+  "Manager réactif": {
+    vecu: "Le mode correctif est clairement installé comme votre mode de fonctionnement par défaut. Vous gérez plus que vous ne pilotez, vous réagissez plus que vous n'anticipez. La journée commence souvent dans l'urgence et se termine dans l'épuisement. Le sentiment de « courir sans avancer » est probablement votre compagnon quotidien.",
+    equipe: "Votre équipe est en mode attente : elle attend vos décisions, vos validations, vos interventions. Elle a progressivement cessé de prendre des initiatives parce que l'expérience lui a appris que vous reprendrez la main. Ce n'est pas de la mauvaise volonté de sa part — c'est une adaptation rationnelle à votre style.",
+    couts: "Vous êtes le goulot d'étranglement de votre propre organisation. Chaque décision qui dépend de vous ralentit tout le monde. Votre équipe développe peu ses compétences car elle ne dispose pas de l'espace pour expérimenter. Et vous-même ne pouvez pas travailler sur les sujets stratégiques qui nécessitent du recul.",
+    declencheurs: "Vous n'avez plus vraiment besoin de déclencheurs externes — le mode correctif s'auto-alimente. La simple ouverture de votre messagerie le matin suffit à lancer la cascade réactive.",
+    priorite: "Commencez par une seule chose : demain matin, ne regardez pas vos messages avant d'avoir fait 45 minutes de travail de fond sur un sujet qui vous importe. Tout le reste peut attendre 45 minutes.",
+    indicateur: "Comptez le nombre de décisions prises par votre équipe sans vous solliciter cette semaine. Objectif : augmenter ce chiffre de 20% la semaine suivante."
+  },
+  "Manager en surchauffe": {
+    vecu: "Vous êtes profondément immergé dans le mode correctif sur pratiquement toutes les dimensions. La frontière entre urgence et travail normal a disparu — tout est urgent, tout nécessite votre intervention immédiate, tout repose sur vous. Vous ressentez probablement une fatigue chronique, des difficultés à vous déconnecter, et un sentiment d'être indispensable qui est à la fois gratifiant et épuisant.",
+    equipe: "Votre équipe est dans un état de dépendance avancée. Elle ne sait plus fonctionner sans vous — et a peut-être cessé d'essayer. Il y a probablement des tensions latentes, des frustrations non exprimées, et un certain nombre de personnes qui envisagent de partir ou qui sont en désengagement discret.",
+    couts: "Les coûts sont maintenant systémiques : qualité de décision dégradée, innovations manquées, talents qui partent ou se désengagent, santé du manager fragilisée. Et surtout, une organisation incapable de fonctionner sans vous — ce qui est le signe paradoxal d'un management défaillant.",
+    declencheurs: "À ce stade, les déclencheurs n'existent plus — c'est le système lui-même qui est en mode correctif permanent. Une seule intervention peut tout faire basculer dans n'importe quelle direction.",
+    priorite: "Partagez ce diagnostic avec un supérieur ou un RH de confiance cette semaine. Vous ne pouvez pas sortir de cet état seul — ce n'est pas une question de volonté mais de système. Demandez de l'aide.",
+    indicateur: "Combien d'heures par semaine travaillez-vous au-delà de votre temps contractuel ? Si la réponse dépasse 10 heures, c'est votre premier indicateur à faire descendre — pas à optimiser."
+  },
+  "Manager à la limite": {
+    vecu: "Votre score indique une immersion totale dans le mode correctif, avec des risques sérieux pour votre santé et la vitalité de votre organisation. Vous êtes probablement en état d'épuisement avancé, peut-être sans vous en rendre compte tant la fatigue est devenue votre état normal. Cette situation n'est pas une fatalité, mais elle nécessite une intervention rapide.",
+    equipe: "Votre équipe est en souffrance — soit parce qu'elle subit votre mode de fonctionnement épuisant, soit parce qu'elle est en désengagement avancé, soit les deux. Des signaux faibles sont probablement présents depuis un moment : absences, erreurs inhabituelles, conflits, démissions. Ce diagnostic est une alarme.",
+    couts: "À ce niveau, les coûts sont humains avant d'être organisationnels : votre santé, celle de vos collaborateurs, la qualité des relations. Les coûts économiques (turnover, erreurs, productivité dégradée) sont réels mais secondaires par rapport à l'urgence humaine.",
+    declencheurs: "Vous êtes passé à ce niveau progressivement, probablement sur plusieurs mois ou années. Le déclencheur n'est pas un événement — c'est une accumulation silencieuse à laquelle personne n'a prêté attention.",
+    priorite: "Contactez aujourd'hui votre médecin du travail, votre DRH ou un accompagnant externe. Pas demain. Aujourd'hui. Vous n'avez pas à traverser cela seul, et attendre aggrave la situation pour tout le monde.",
+    indicateur: "Un seul indicateur compte maintenant : comment vous sentez-vous ce soir en rentrant chez vous ? Si la réponse est « épuisé et anxieux » plus de trois fois par semaine depuis plus d'un mois, c'est votre signal d'alarme absolu."
+  }
+};
+
+function getTeamProfile(total) {
+  // Plage utile : 50 (tout à 1) → 250 (tout à 5), soit 200 pts, 6 profils par ~33pts
+  if (total <= 83)  return {name:"Manager proactif",          emoji:"🎪", color:"#1B5E20"};
+  if (total <= 116) return {name:"Manager en éveil",           emoji:"🌱", color:"#2E7D32"};
+  if (total <= 149) return {name:"Manager en tension",         emoji:"🔔", color:"#9E9D24"};
+  if (total <= 182) return {name:"Manager réactif",            emoji:"⚡", color:"#F57F17"};
+  if (total <= 216) return {name:"Manager en surchauffe",      emoji:"🔥", color:"#E65100"};
+  return                   {name:"Manager à la limite",        emoji:"🌊", color:"#C62828"};
+}
+
+function getProfileDesc(name) {
+  const i = PROFILE_INSIGHTS[name] || {};
+  return {
+    vecu: i.vecu || '',
+    equipe: i.equipe || '',
+    couts: i.couts || '',
+    declencheurs: i.declencheurs || '',
+    priorite: i.priorite || '',
+    indicateur: i.indicateur || ''
+  };
+}
+
+function getCrisisLevel(score) {
+  // Max per dimension = 50 (10q × 5)
+  if (score <= 15) return {level:"Faible",   color:"#2E7D32", emoji:"🟢", action:"Vigilance"};
+  if (score <= 28) return {level:"Modéré",   color:"#F57F17", emoji:"🟡", action:"Attention"};
+  if (score <= 40) return {level:"Élevé",    color:"#E65100", emoji:"🟠", action:"Action rapide"};
+  return             {level:"Critique", color:"#C62828", emoji:"🔴", action:"Urgence"};
+}
+
+// =====================================================
+// STATE
+// =====================================================
+let state = { currentCrisis: 0, currentQuestion: 0, answers: {} };
+const totalQ = CRISES.reduce((a,c) => a + c.questions.length, 0);
+function answeredCount() { return Object.keys(state.answers).length; }
+function getAnswer(ci, qi) { return state.answers[ci+'-'+qi]; }
+function setAnswer(ci, qi, val) { state.answers[ci+'-'+qi] = val; }
+
+// =====================================================
+// NAVIGATION
+// =====================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function startQuiz() {
+  state.currentCrisis = 0; state.currentQuestion = 0; state.answers = {};
+  showScreen('quiz'); renderQuiz();
+}
+
+function goTo(ci, qi) { state.currentCrisis = ci; state.currentQuestion = qi; renderQuiz(); }
+
+function goPrev() {
+  if (state.currentQuestion > 0) state.currentQuestion--;
+  else if (state.currentCrisis > 0) { state.currentCrisis--; state.currentQuestion = CRISES[state.currentCrisis].questions.length - 1; }
+  renderQuiz();
+}
+
+function goNext() {
+  const c = CRISES[state.currentCrisis];
+  if (state.currentQuestion < c.questions.length - 1) state.currentQuestion++;
+  else if (state.currentCrisis < CRISES.length - 1) { state.currentCrisis++; state.currentQuestion = 0; }
+  renderQuiz();
+}
+
+function handleAnswer(val) {
+  setAnswer(state.currentCrisis, state.currentQuestion, val);
+  setTimeout(() => {
+    const c = CRISES[state.currentCrisis];
+    if (state.currentQuestion < c.questions.length - 1) state.currentQuestion++;
+    else if (state.currentCrisis < CRISES.length - 1) { state.currentCrisis++; state.currentQuestion = 0; }
+    else { showScreen('results'); renderResults(); return; }
+    renderQuiz();
+  }, 250);
+}
+
+// =====================================================
+// RENDER QUIZ
+// =====================================================
+function renderQuiz() {
+  const ci = state.currentCrisis, qi = state.currentQuestion;
+  const crisis = CRISES[ci], question = crisis.questions[qi];
+  const current = getAnswer(ci, qi), answered = answeredCount();
+  const pct = (answered / totalQ) * 100;
+
+  document.getElementById('quiz-meta-left').textContent = `Partie ${ci+1}/5 — Question ${qi+1}/${crisis.questions.length}`;
+  document.getElementById('quiz-meta-right').textContent = `${answered}/${totalQ} réponses`;
+
+  const fill = document.getElementById('progress-fill');
+  fill.style.width = pct + '%';
+  fill.style.background = `linear-gradient(90deg, ${crisis.color}, var(--accent-amber))`;
+
+  let tabs = '';
+  CRISES.forEach((c, i) => {
+    const done = c.questions.every((_,q) => getAnswer(i,q) !== undefined);
+    const act = i === ci ? ' active' : '', dn = done ? ' done' : '';
+    const style = i === ci ? `border-color:${c.color};background:${c.color}18;color:${c.color}` : '';
+    tabs += `<button class="crisis-tab${act}${dn}" style="${style}" onclick="goTo(${i},0)">${c.icon} ${c.name}${done?' ✓':''}</button>`;
+  });
+  document.getElementById('crisis-tabs').innerHTML = tabs;
+
+  const banner = document.getElementById('crisis-banner');
+  banner.style.background = `linear-gradient(135deg, ${crisis.color}12, ${crisis.color}06)`;
+  banner.style.borderColor = crisis.color + '30';
+  document.getElementById('cb-icon').textContent = crisis.icon;
+  document.getElementById('cb-name').innerHTML = `<span style="color:${crisis.color}">Partie ${crisis.id} : ${crisis.name}</span>`;
+  document.getElementById('cb-sub').textContent = crisis.subtitle;
+  document.getElementById('cb-desc').textContent = qi === 0 ? crisis.description : '';
+  document.getElementById('cb-desc').style.display = qi === 0 ? 'block' : 'none';
+
+  document.getElementById('qc-label').textContent = `Question ${qi+1} sur ${crisis.questions.length}`;
+  document.getElementById('qc-text').textContent = question;
+
+  let scale = '';
+  SCALE.forEach(s => {
+    const sel = current === s.value;
+    const border = sel ? `border:2px solid ${crisis.color}` : '';
+    const bg = sel ? `background:${crisis.color}22` : '';
+    const col = sel ? `color:${crisis.color}` : '';
+    scale += `<button class="scale-btn${sel?' selected':''}" style="${border};${bg};${col}" onclick="handleAnswer(${s.value})"><div class="sb-num">${s.value}</div><div class="sb-lbl">${s.label}</div></button>`;
+  });
+  document.getElementById('scale-row').innerHTML = scale;
+
+  let nav = `<button class="btn-secondary" onclick="goPrev()">← Précédent</button>`;
+  if (answered === totalQ) nav += `<button class="btn-primary" style="padding:10px 28px;font-size:14px" onclick="showScreen('results');renderResults()">Voir les résultats →</button>`;
+  nav += `<button class="btn-secondary" onclick="goNext()">Suivant →</button>`;
+  document.getElementById('nav-row').innerHTML = nav;
+}
+
+// =====================================================
+// RENDER RESULTS
+// =====================================================
+function getScores() {
+  return CRISES.map((c,ci) => {
+    let total = 0;
+    c.questions.forEach((_,qi) => { total += (getAnswer(ci,qi) || 0); });
+    return {...c, score: total, maxScore: c.questions.length * 5, crisisIndex: ci};
+  });
+}
+
+function renderResults() {
+  const scores = getScores();
+  const totalScore = scores.reduce((a,s) => a + s.score, 0);
+  const maxTotal = scores.reduce((a,s) => a + s.maxScore, 0);
+  const profile = getTeamProfile(totalScore);
+  const sorted = [...scores].sort((a,b) => b.score - a.score);
+  const topDims = sorted.filter(c => c.score > 15);
+  const pivot = sorted[0];
+
+  const name = document.getElementById('inp-name').value || 'Manager';
+  const role = document.getElementById('inp-role').value;
+  const team = document.getElementById('inp-team').value;
+  const date = new Date().toLocaleDateString('fr-FR');
+
+  document.getElementById('results-meta').textContent = `${name}${role ? ' — '+role : ''}${team ? ' | '+team : ''} — ${date}`;
+
+  let h = '';
+
+  const ins = getProfileDesc(profile.name);
+
+  // Profile box
+  h += `<div class="profile-box" style="background:linear-gradient(135deg,${profile.color}14,${profile.color}06);border-color:${profile.color}40">
+    <div class="pb-emoji">${profile.emoji}</div>
+    <div class="pb-label" style="color:${profile.color}">Votre profil managérial</div>
+    <div class="pb-name">${profile.name}</div>
+    <div class="pb-score" style="color:${profile.color}">${totalScore} <span class="pb-max">/ ${maxTotal}</span></div>
+    <div style="height:8px;background:rgba(255,255,255,0.06);border-radius:4px;max-width:400px;margin:12px auto 0;overflow:hidden"><div style="height:100%;width:${(totalScore/maxTotal)*100}%;background:linear-gradient(90deg,#2E7D32,#F57F17,#E65100,#C62828);border-radius:4px"></div></div>
+  </div>`;
+
+  // Overview bars
+  h += `<div class="card"><h3 style="font-size:17px;font-weight:700;margin-bottom:18px">📊 Vue d'ensemble des 5 dimensions</h3>`;
+  scores.forEach(c => {
+    const lv = getCrisisLevel(c.score);
+    const pct = (c.score / c.maxScore) * 100;
+    h += `<div class="overview-bar">
+      <div class="ob-top"><span class="ob-name">${c.icon} ${c.name}</span><span class="ob-right"><span class="ob-badge" style="color:${lv.color};background:${lv.color}18">${lv.level}</span><span class="ob-score">${c.score}/${c.maxScore}</span></span></div>
+      <div class="bar-track"><div class="bar-inner" style="width:${pct}%;background:linear-gradient(90deg,${c.color}88,${c.color})"></div></div>
+    </div>`;
+  });
+  h += `</div>`;
+
+  // Pivot
+  if (pivot.score > 15) {
+    h += `<div style="background:linear-gradient(135deg,${pivot.color}12,${pivot.color}04);border-radius:16px;padding:22px;margin-bottom:20px;border:2px solid ${pivot.color}40">
+      <h3 style="color:${pivot.color};font-size:16px;font-weight:800;margin-bottom:8px">🎯 Dimension « pivot » : ${pivot.icon} ${pivot.name}</h3>
+      <p style="color:#CED4DA;font-size:14px;line-height:1.6;margin-bottom:12px">La dimension pivot est celle qui obtient le score le plus élevé. C'est votre point d'entrée prioritaire : en la traitant en premier, vous obtiendrez un effet de levier sur l'ensemble de votre posture managériale.</p>
+      <div style="background:rgba(0,0,0,0.2);border-radius:10px;padding:14px"><div style="color:var(--accent-amber);font-size:12px;font-weight:700;margin-bottom:5px">EFFET EN CASCADE</div><p style="color:var(--text-secondary);font-size:13px;line-height:1.6;margin:0">${pivot.dominoEffect}</p></div>
+    </div>`;
+  }
+
+  // === ACCORDION PROFILE INSIGHT ===
+  const accItems = [
+    { icon:'🌫️', iconBg:'rgba(255,255,255,0.07)', title:'Ce que vous vivez',             content: ins.vecu },
+    { icon:'👥', iconBg:'rgba(100,160,255,0.12)',  title:'Ce que votre équipe voit',      content: ins.equipe },
+    { icon:'⚠️', iconBg:'rgba(255,200,0,0.12)',    title:'Coûts cachés probables',        content: ins.couts },
+    { icon:'🎯', iconBg:'rgba(255,107,53,0.12)',   title:'Déclencheurs typiques de dérive', content: ins.declencheurs },
+    { icon:'📋', iconBg:'rgba(180,180,180,0.10)',  title:'Priorité des 10 prochains jours', content: ins.priorite },
+    { icon:'📊', iconBg:'rgba(80,200,120,0.12)',   title:'Indicateur simple à suivre',    content: ins.indicateur }
+  ];
+  h += `<h3 style="font-size:19px;font-weight:800;margin:28px 0 14px">🔍 Portrait de votre situation actuelle</h3>`;
+  h += `<div class="acc-wrap">`;
+  accItems.forEach((item, idx) => {
+    const openFirst = idx === 0 ? ' open' : '';
+    h += `<div class="acc-item">
+      <div class="acc-header" onclick="toggleAcc(this)">
+        <div class="acc-header-left">
+          <div class="acc-icon-wrap" style="background:${item.iconBg}">${item.icon}</div>
+          <span class="acc-title">${item.title}</span>
+        </div>
+        <span class="acc-chevron${openFirst}">▼</span>
+      </div>
+      <div class="acc-body${openFirst}">${item.content}</div>
+    </div>`;
+  });
+  h += `</div>`;
+
+  // Detail
+  h += `<h3 style="font-size:19px;font-weight:800;margin:28px 0 14px">📋 Analyse détaillée par dimension</h3>`;
+  sorted.forEach(c => {
+    const lv = getCrisisLevel(c.score);
+    const pct = (c.score / c.maxScore) * 100;
+    h += `<div class="crisis-detail" style="border-color:${c.color}30">`;
+    h += `<div class="cd-head" style="background:linear-gradient(135deg,${c.color}18,${c.color}06)">
+      <div class="cd-head-left"><span class="cd-icon">${c.icon}</span><div><h4>${c.name}</h4><div class="cd-sub">${c.subtitle}</div></div></div>
+      <div class="cd-head-right"><div class="cd-big-score" style="color:${lv.color}">${c.score}<span style="font-size:14px;color:var(--text-muted)">/${c.maxScore}</span></div><span class="ob-badge" style="color:${lv.color};background:${lv.color}18;display:inline-block;padding:2px 10px;border-radius:6px;font-size:11px;font-weight:700">${lv.emoji} ${lv.level} — ${lv.action}</span></div>
+    </div>`;
+    h += `<div class="cd-body">`;
+    h += `<div class="bar-track" style="margin-bottom:14px"><div class="bar-inner" style="width:${pct}%;background:${c.color}"></div></div>`;
+    h += `<div style="color:var(--text-muted);font-size:11px;font-weight:700;letter-spacing:0.5px;margin-bottom:8px">DÉTAIL DES RÉPONSES</div>`;
+    c.questions.forEach((q, qi) => {
+      const val = getAnswer(c.crisisIndex, qi) || 0;
+      let dotClass = val >= 4 ? 'danger' : val >= 3 ? 'warn' : 'on';
+      let dots = '';
+      for (let v = 1; v <= 5; v++) dots += `<div class="qr-dot${v <= val ? ' '+dotClass : ''}"></div>`;
+      const textCol = val >= 4 ? 'var(--accent-amber)' : 'var(--text-muted)';
+      const scoreCol = val >= 4 ? '#FF8A65' : 'var(--text-muted)';
+      h += `<div class="question-row"><div class="qr-dots">${dots}</div><span class="qr-text" style="color:${textCol}">${q}</span><span class="qr-score" style="color:${scoreCol}">${val}/5</span></div>`;
+    });
+    if (c.score > 15) {
+      h += `<div style="background:rgba(255,255,255,0.025);border-radius:12px;padding:14px;margin:14px 0"><div style="color:#4FC3F7;font-size:12px;font-weight:700;margin-bottom:10px">💡 CONSEILS POUR AGIR</div>`;
+      c.conseils.forEach(co => { h += `<div class="conseil-item"><span class="ci-arrow">→</span><span style="color:#CED4DA">${co}</span></div>`; });
+      h += `</div>`;
+    }
+    h += `<div class="box-livre"><div class="bl-label">📖 DANS LE LIVRE « MANAGEMENT RÉGÉNÉRATIF »</div><p style="color:var(--text-secondary);font-size:13px;line-height:1.5;margin:0">${c.chapitreDetail}</p></div>`;
+    h += `<div class="box-domino"><div class="bd-label">⚡ EFFET EN CASCADE</div><p style="color:var(--text-muted);font-size:13px;line-height:1.5;margin:0">${c.dominoEffect}</p></div>`;
+    h += `</div></div>`;
+  });
+
+  // Plan
+  const planWeek = pivot.score > 28
+    ? `Commencez par votre dimension pivot « ${pivot.name} » : choisissez un seul conseil parmi les cinq proposés et appliquez-le dès demain.`
+    : 'Partagez ce diagnostic avec un pair ou un mentor et définissez ensemble votre première priorité de changement.';
+  const planMonth = topDims.length > 0
+    ? `Concentrez-vous sur vos dimensions prioritaires : ${topDims.slice(0,2).map(c=>c.name).join(' et ')}. Appliquez les deux premiers conseils de chaque dimension.`
+    : 'Maintenez votre vigilance et approfondissez votre compréhension avec la lecture du Chapitre 3.';
+  h += `<div style="background:linear-gradient(135deg,rgba(76,175,80,0.08),rgba(76,175,80,0.02));border-radius:16px;padding:22px;margin:24px 0 14px;border:1px solid rgba(76,175,80,0.2)">
+    <h3 style="color:#66BB6A;font-size:17px;font-weight:800;margin-bottom:14px">🚀 Plan d'action recommandé</h3>
+    <div class="plan-step"><div class="ps-icon">⚡</div><div><div class="ps-time">Cette semaine</div><div class="ps-text">${planWeek}</div></div></div>
+    <div class="plan-step"><div class="ps-icon">🎯</div><div><div class="ps-time">Ce mois</div><div class="ps-text">${planMonth}</div></div></div>
+    <div class="plan-step"><div class="ps-icon">📈</div><div><div class="ps-time">Ce trimestre</div><div class="ps-text">Refaites ce diagnostic dans 3 mois. Comparez vos scores dimension par dimension pour objectiver votre progression et ajuster votre plan d'action.</div></div></div>
+  </div>`;
+
+  h += `<div class="cta-benjamin">
+    <h3>🤝 Comment Benjamin Chaminade peut vous accompagner</h3>
+    <div class="cta-offer"><div class="co-title">Conférence « Management Régénératif »</div><div class="co-desc">Une keynote de 1h à 2h pour sensibiliser vos managers aux mécanismes du mode correctif et aux alternatives régénératives.</div></div>
+    <div class="cta-offer"><div class="co-title">Atelier « Sortir du Mode Correctif »</div><div class="co-desc">Un atelier de 3h à demi-journée pour identifier collectivement les habitudes réactives et co-construire les premières alternatives.</div></div>
+    <div class="cta-offer"><div class="co-title">Coaching managérial individuel</div><div class="co-desc">Un accompagnement personnalisé sur 3 à 6 mois pour transformer durablement votre posture managériale, dimension par dimension.</div></div>
+    <div class="cta-offer"><div class="co-title">Formation certifiante Management Régénératif</div><div class="co-desc">Le parcours complet pour maîtriser les 42 feuilles de route du management régénératif et passer du mode correctif au mode cultivateur.</div></div>
+    <div style="text-align:center;margin-top:6px"><a href="https://benjaminchaminade.com/contact/" target="_blank" rel="noopener" class="cta-contact-btn">→ Contactez Benjamin Chaminade ←</a><p style="color:var(--text-muted);font-size:12px;margin-top:8px">benjaminchaminade.com/contact</p></div>
+  </div>`;
+
+  h += `<div class="btn-row">
+    <button class="btn-secondary" onclick="showScreen('welcome')">🔄 Recommencer</button>
+    <button class="btn-primary" style="padding:12px 28px;font-size:14px" onclick="downloadReport()">📄 Télécharger le rapport (Word)</button>
+  </div>`;
+  h += `<p class="footer-note">Issu du livre « Management Régénératif » de Benjamin Chaminade</p>`;
+  document.getElementById('results-body').innerHTML = h;
+}
+
+// =====================================================
+// DOWNLOAD REPORT (.DOCX via JSZip)
+// =====================================================
+function downloadReport() {
+  var scores = getScores();
+  var totalScore = scores.reduce(function(a,s){return a+s.score},0);
+  var maxTotal = scores.reduce(function(a,s){return a+s.maxScore},0);
+  var profile = getTeamProfile(totalScore);
+  var sorted = scores.slice().sort(function(a,b){return b.score-a.score});
+  var topDims = sorted.filter(function(c){return c.score>15});
+  var pivot = sorted[0];
+  var nm = document.getElementById('inp-name').value || 'Manager';
+  var rl = document.getElementById('inp-role').value;
+  var tm = document.getElementById('inp-team').value;
+  var dt = new Date().toLocaleDateString('fr-FR');
+
+  function x(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+  function p(text,opts){
+    opts=opts||{};
+    var align=opts.align?'<w:jc w:val="'+opts.align+'"/>':'';
+    var spc=''; if(opts.before||opts.after) spc='<w:spacing'+(opts.before?' w:before="'+opts.before+'"':'')+(opts.after?' w:after="'+opts.after+'"':'')+'/>';
+    var bdr=''; if(opts.borderLeft) bdr='<w:pBdr><w:left w:val="single" w:sz="'+opts.borderLeft.sz+'" w:color="'+opts.borderLeft.color+'" w:space="8"/></w:pBdr>';
+    var shd=opts.shading?'<w:shd w:val="clear" w:fill="'+opts.shading+'"/>':'';
+    var ind=opts.indent?'<w:ind w:left="'+opts.indent+'"/>':'';
+    var rpr='<w:rPr>';
+    if(opts.bold) rpr+='<w:b/>';
+    if(opts.italic) rpr+='<w:i/>';
+    if(opts.size) rpr+='<w:sz w:val="'+opts.size+'"/><w:szCs w:val="'+opts.size+'"/>';
+    if(opts.color) rpr+='<w:color w:val="'+opts.color+'"/>';
+    rpr+='<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/></w:rPr>';
+    return '<w:p><w:pPr>'+align+spc+bdr+shd+ind+'</w:pPr><w:r>'+rpr+'<w:t xml:space="preserve">'+x(text)+'</w:t></w:r></w:p>';
+  }
+
+  function p2(t1,o1,t2,o2){
+    o1=o1||{}; o2=o2||{};
+    var align=o1.align?'<w:jc w:val="'+o1.align+'"/>':'';
+    var spc=''; if(o1.before||o1.after) spc='<w:spacing'+(o1.before?' w:before="'+o1.before+'"':'')+(o1.after?' w:after="'+o1.after+'"':'')+'/>';
+    var bdr=''; if(o1.borderLeft) bdr='<w:pBdr><w:left w:val="single" w:sz="'+o1.borderLeft.sz+'" w:color="'+o1.borderLeft.color+'" w:space="8"/></w:pBdr>';
+    function rpr(o){var r='<w:rPr>';if(o.bold)r+='<w:b/>';if(o.italic)r+='<w:i/>';if(o.size)r+='<w:sz w:val="'+o.size+'"/><w:szCs w:val="'+o.size+'"/>';if(o.color)r+='<w:color w:val="'+o.color+'"/>';r+='<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/></w:rPr>';return r;}
+    return '<w:p><w:pPr>'+align+spc+bdr+'</w:pPr><w:r>'+rpr(o1)+'<w:t xml:space="preserve">'+x(t1)+'</w:t></w:r><w:r>'+rpr(o2)+'<w:t xml:space="preserve">'+x(t2)+'</w:t></w:r></w:p>';
+  }
+
+  function tc(text,opts){
+    opts=opts||{};
+    var w=opts.width||2250;
+    var shd=opts.shading?'<w:shd w:val="clear" w:fill="'+opts.shading+'"/>':'';
+    var align=opts.align?'<w:jc w:val="'+opts.align+'"/>':'';
+    var rpr='<w:rPr>';
+    if(opts.bold) rpr+='<w:b/>';
+    if(opts.color) rpr+='<w:color w:val="'+opts.color+'"/>';
+    rpr+='<w:sz w:val="18"/><w:szCs w:val="18"/><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/></w:rPr>';
+    return '<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+shd+'</w:tcPr><w:p><w:pPr>'+align+'</w:pPr><w:r>'+rpr+'<w:t xml:space="preserve">'+x(text)+'</w:t></w:r></w:p></w:tc>';
+  }
+
+  var body = '';
+  body += p('AUTO-DIAGNOSTIC DU MODE CORRECTIF',{align:'center',bold:true,size:32,color:'FF6B35',before:'0',after:'80'});
+  body += p('Management Régénératif — Benjamin Chaminade',{align:'center',size:20,color:'6C757D',after:'60'});
+  body += p(nm+(rl?' — '+rl:'')+(tm?' | '+tm:'')+' — '+dt,{align:'center',size:18,color:'6C757D',after:'200'});
+
+  body += p('PROFIL MANAGÉRIAL : '+profile.name.toUpperCase(),{align:'center',size:18,color:'6C757D',shading:'F8F9FA',before:'100',after:'80'});
+  body += p(totalScore+' / '+maxTotal,{align:'center',size:52,bold:true,color:'1B4F72',shading:'F8F9FA',after:'80'});
+  body += p(profile.desc,{align:'center',size:20,color:'495057',shading:'F8F9FA',after:'200'});
+
+  body += p('  Vue d\'ensemble',{size:26,bold:true,color:'2C3E50',borderLeft:{sz:12,color:'FF6B35'},indent:200,before:'300',after:'200'});
+
+  body += '<w:tbl><w:tblPr><w:tblW w:w="9000" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="single" w:sz="4" w:color="DEE2E6"/><w:bottom w:val="single" w:sz="4" w:color="DEE2E6"/><w:left w:val="single" w:sz="4" w:color="DEE2E6"/><w:right w:val="single" w:sz="4" w:color="DEE2E6"/><w:insideH w:val="single" w:sz="4" w:color="DEE2E6"/><w:insideV w:val="single" w:sz="4" w:color="DEE2E6"/></w:tblBorders></w:tblPr>';
+  body += '<w:tr>'+tc('Dimension',{bold:true,shading:'F8F9FA',width:3200})+tc('Score',{bold:true,shading:'F8F9FA',width:1200,align:'center'})+tc('Niveau',{bold:true,shading:'F8F9FA',width:1400,align:'center'})+tc('Action',{bold:true,shading:'F8F9FA',width:3200})+'</w:tr>';
+  sorted.forEach(function(c){
+    var lv=getCrisisLevel(c.score);
+    body += '<w:tr>'+tc(c.name,{bold:true,width:3200})+tc(c.score+'/'+c.maxScore,{bold:true,width:1200,align:'center'})+tc(lv.level,{bold:true,color:lv.color.replace('#',''),width:1400,align:'center'})+tc(lv.action,{width:3200})+'</w:tr>';
+  });
+  body += '</w:tbl>';
+
+  if(pivot.score>15){
+    body += p('  Dimension pivot : '+pivot.name,{size:26,bold:true,color:'2C3E50',borderLeft:{sz:12,color:'FF6B35'},indent:200,before:'400',after:'200'});
+    body += p(pivot.dominoEffect,{size:20,color:'495057',after:'200'});
+  }
+
+  body += p('  Analyse détaillée par dimension',{size:26,bold:true,color:'2C3E50',borderLeft:{sz:12,color:'FF6B35'},indent:200,before:'300',after:'200'});
+
+  sorted.forEach(function(c){
+    var lv=getCrisisLevel(c.score);
+    body += p2(c.name+' — ',{bold:true,size:26,color:'2C3E50',after:'80'}, c.score+'/'+c.maxScore+' ('+lv.level+')',{bold:true,size:26,color:lv.color.replace('#','')});
+    body += p(c.subtitle,{italic:true,size:20,color:'6C757D',after:'200'});
+    body += p('Détail des réponses',{bold:true,size:22,color:'1B4F72',before:'200',after:'100'});
+    body += '<w:tbl><w:tblPr><w:tblW w:w="9000" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="single" w:sz="4" w:color="DEE2E6"/><w:bottom w:val="single" w:sz="4" w:color="DEE2E6"/><w:left w:val="single" w:sz="4" w:color="DEE2E6"/><w:right w:val="single" w:sz="4" w:color="DEE2E6"/><w:insideH w:val="single" w:sz="4" w:color="DEE2E6"/><w:insideV w:val="single" w:sz="4" w:color="DEE2E6"/></w:tblBorders></w:tblPr>';
+    body += '<w:tr>'+tc('Question',{bold:true,shading:'F8F9FA',width:7500})+tc('Score',{bold:true,shading:'F8F9FA',width:1500,align:'center'})+'</w:tr>';
+    c.questions.forEach(function(q,qi){
+      var v=getAnswer(c.crisisIndex,qi)||0;
+      var bg=v>=4?'FFF3E0':null;
+      body += '<w:tr>'+tc(q,{width:7500,shading:bg})+tc(v+'/5',{bold:true,width:1500,align:'center',shading:bg})+'</w:tr>';
+    });
+    body += '</w:tbl>';
+    if(c.score>15){
+      body += p('Conseils pour agir',{bold:true,size:22,color:'1B4F72',before:'200',after:'100'});
+      c.conseils.forEach(function(co){
+        body += p('  '+co,{size:20,borderLeft:{sz:8,color:'4FC3F7'},indent:300,after:'80'});
+      });
+    }
+    body += p('Dans le livre',{bold:true,size:22,color:'1B4F72',before:'200',after:'60'});
+    body += p(c.chapitreDetail,{size:20,color:'495057',after:'60'});
+    body += p('Effet en cascade',{bold:true,size:22,color:'1B4F72',before:'200',after:'60'});
+    body += p(c.dominoEffect,{size:20,color:'495057',after:'200'});
+  });
+
+  body += p('  Plan d\'action',{size:26,bold:true,color:'2C3E50',borderLeft:{sz:12,color:'FF6B35'},indent:200,before:'300',after:'200'});
+  body += p2('Cette semaine : ',{bold:true,size:20,after:'100'}, pivot.score>28?'Commencez par votre dimension pivot « '+pivot.name+' ».':'Partagez ce diagnostic et définissez une première priorité.',{size:20});
+  body += p2('Ce mois : ',{bold:true,size:20,after:'100'}, topDims.length>0?'Concentrez-vous sur : '+topDims.slice(0,2).map(function(c){return c.name}).join(' et ')+'.':'Maintenez votre vigilance.',{size:20});
+  body += p2('Ce trimestre : ',{bold:true,size:20,after:'300'}, 'Refaites ce diagnostic dans 3 mois pour mesurer votre progression.',{size:20});
+
+  body += p('Besoin d\'un accompagnement ?',{align:'center',bold:true,size:22,color:'FFFFFF',shading:'FF6B35',before:'200',after:'60'});
+  body += p('Conférences · Ateliers · Coaching · Formation certifiante',{align:'center',size:20,color:'FFFFFF',shading:'FF6B35',after:'60'});
+  body += p('Contactez Benjamin Chaminade',{align:'center',bold:true,size:28,color:'FFFFFF',shading:'FF6B35',after:'60'});
+  body += p('https://benjaminchaminade.com/contact/',{align:'center',size:18,color:'FFFFFF',shading:'FF6B35',after:'200'});
+  body += p('Issu du livre « Management Régénératif » de Benjamin Chaminade',{align:'center',size:18,color:'6C757D',before:'300'});
+
+  var contentTypes='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>';
+  var rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+  var documentXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>';
+  var wordRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>';
+
+  var zip=new JSZip();
+  zip.file('[Content_Types].xml',contentTypes);
+  zip.file('_rels/.rels',rels);
+  zip.file('word/document.xml',documentXml);
+  zip.file('word/_rels/document.xml.rels',wordRels);
+
+  zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}).then(function(blob){
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url; a.download='diagnostic-mode-correctif-'+dt.replace(/\//g,'-')+'.docx';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url);},500);
+  }).catch(function(err){
+    console.error('Erreur génération DOCX:',err);
+    alert('Erreur: '+err.message);
+  });
+}
+
+// =====================================================
+// ACCORDION TOGGLE
+// =====================================================
+function toggleAcc(header) {
+  const chevron = header.querySelector('.acc-chevron');
+  const body = header.nextElementSibling;
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  chevron.classList.toggle('open', !isOpen);
+}
+</script>
+</body>
+</html>
